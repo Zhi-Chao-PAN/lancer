@@ -42,6 +42,27 @@ Credentials stay in pi's auth/model configuration, never in this file or release
 
 `pnpm export:source /absolute/new/folder` exports current source with a hash manifest. It excludes `.git`, `.lancer-task`, local agent settings, known credential/signing files and generated build/test directories. It does not remove anything from the working checkout. Review the manifest, run checks from the export and perform a separate secret scan before publishing. The export is a candidate, not certification of a clean Git history.
 
+### Offline source verification
+
+Use a trusted checkout and Node.js to verify an untouched export or extracted source directory **before** installing dependencies. Run this outside the candidate directory. Keep it unchanged until checks and packaging finish. A Git checkout, the historical manifest in this repository, and the compressed archive itself are outside this check.
+
+```sh
+node scripts/verify-public-source.mjs /path/to/lancer
+node scripts/verify-public-source.mjs /path/to/lancer-light-ui --manifest-sha256 "$TRUSTED_SHA256"
+```
+
+Both source exporters and the packaging command print `manifestSha256`. Supply the exact 64-digit value through an independent trusted channel. The digest covers the raw manifest, including metadata and line endings. Without it, a replacement manifest with matching replacement files could still pass. Even a pinned check does not authenticate the sender, scan secrets, verify executable permissions or cover compressed archive metadata.
+
+The verifier streams file contents, validates SHA-256 and any declared byte counts, and accepts relative links directly to listed regular files. It rejects unexpected files and folders, unsafe paths, ambiguous entries, non-public package-manager settings, and linked or oversized manifests (limit 16 MiB). It reads the candidate without executing its code or installing packages. Maintainers can also use `pnpm verify:source` with the same arguments.
+
+Use the direct Node command for a single JSON result. Exit 0 prints counts, total regular file bytes, the manifest digest and `pinned` on stdout. Exit 2 indicates bad arguments. Other failures return 1 with a JSON diagnostic on stderr. When present, `entry` counts from one in the manifest's `files` array. No candidate path or content is printed.
+
+- For `PIN`, stop and confirm the expected digest with the sender.
+- For `IO`, check the directory and read permissions. For `EXTRA`, check that the target is a fresh, untouched export.
+- For other errors, keep the original for review and obtain a fresh copy. Regenerating the manifest would discard the comparison.
+
+### Packaging the reviewed export
+
 Package a pristine export with `pnpm package:source /absolute/source-export /absolute/new-source.tar.gz`. This also supports the independent Light UI export. It verifies every listed file and rejects additional files before writing; archive ownership and timestamps are anonymous. Do not use a normal archive of the development directory. Check actual local API/OAuth values, private gateway URLs and saved account/session identifiers against the final package offline, without logging their values. Review screenshot/video content and metadata as well as source text. Existing local configuration and history stay on the owner's machine.
 
 Retained relay evidence is optional and must be selected explicitly: set both `LANCER_RELAY_GOLDEN` (the golden JSON file) and `LANCER_RELAY_DISK_ROOT` (its workspace) to absolute paths. With neither set, the disk-evidence test is reported as skipped; synthetic relay tests still run. Incomplete or invalid explicit configuration fails instead of silently skipping. A fresh checkout must not read a maintainer's private workspace by default.

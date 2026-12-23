@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+
 // Runtime state is never source, even if it was accidentally tracked by Git.
 // Keep this shared by both exports and the archive verifier.
 export function isPrivateRuntimePath(file) {
@@ -13,7 +16,7 @@ export function isPrivateRuntimePath(file) {
     return true;
   const name = parts.at(-1);
   return (
-    (parts.length > 1 && name === ".npmrc") ||
+    (file !== ".npmrc" && /^\.npmrc$/i.test(name)) ||
     /^(?:auth|models|models-store|settings|ui-state|catalogs|assistants|doubao-app|pi-orb-positions|scheduled-tasks|video-learn-tools|local-signing|credentials|cookies)(?:[.-][^.]+)*\.(?:json|jsonl|toml|ya?ml|txt|bak)$/i.test(
       name,
     ) ||
@@ -26,4 +29,11 @@ export function publicSourceBytes(file, data) {
   // The only public package-manager setting required by this workspace.
   // Never copy a maintainer's registry, username or authentication lines.
   return file === ".npmrc" ? Buffer.from("node-linker=hoisted\n") : data;
+}
+
+// The digest covers the exact bytes the recipient will verify, including metadata.
+export async function writeSourceManifest(file, manifest) {
+  const data = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  await writeFile(file, data, { flag: "wx" });
+  return createHash("sha256").update(data).digest("hex");
 }

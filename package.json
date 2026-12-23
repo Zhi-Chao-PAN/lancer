@@ -39,6 +39,7 @@
     "audit:dependencies": "pnpm audit --audit-level=high",
     "export:light-ui": "node scripts/export-light-ui.mjs",
     "marketing:lancer": "node scripts/capture-lancer-preview.mjs",
+    "verify:source": "node scripts/verify-public-source.mjs",
     "package:source": "node scripts/package-public-source.mjs",
     "setup:electron": "node node_modules/electron/install.js",
     "postinstall": "pnpm run setup:electron"

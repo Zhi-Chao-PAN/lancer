@@ -1,8 +1,8 @@
-import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isPrivateRuntimePath } from "./public-source-policy.mjs";
+import { isPrivateRuntimePath, writeSourceManifest } from "./public-source-policy.mjs";
 
 const source = fileURLToPath(new URL("../packages/light-ui/", import.meta.url));
 const destination = process.argv[2];
@@ -55,21 +55,15 @@ async function visit(dir) {
   }
 }
 await visit(output);
-await writeFile(
-  path.join(output, "SOURCE-MANIFEST.json"),
-  JSON.stringify(
-    {
-      source: "Lancer packages/light-ui",
-      files: files.sort((a, b) => a.path.localeCompare(b.path)),
-    },
-    null,
-    2,
-  ) + "\n",
-);
+const manifestSha256 = await writeSourceManifest(path.join(output, "SOURCE-MANIFEST.json"), {
+  source: "Lancer packages/light-ui",
+  files: files.sort((a, b) => a.path.localeCompare(b.path)),
+});
 console.log(
   JSON.stringify(
     {
       directory: output,
+      manifestSha256,
       files: files.length,
       next: "npm install && npm run dev; initialize Git after reviewing the files",
     },

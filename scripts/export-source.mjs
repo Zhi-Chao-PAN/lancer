@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, readlink, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isPrivateRuntimePath, publicSourceBytes } from "./public-source-policy.mjs";
+import {
+  isPrivateRuntimePath,
+  publicSourceBytes,
+  writeSourceManifest,
+} from "./public-source-policy.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const roots = new Set([
@@ -113,13 +117,13 @@ export async function exportSource(destination) {
     excluded,
     files,
   };
-  await writeFile(
+  const manifestSha256 = await writeSourceManifest(
     path.join(out, "PUBLIC-SOURCE-MANIFEST.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-    { flag: "wx" },
+    manifest,
   );
   return {
     destination: out,
+    manifestSha256,
     files: files.length,
     excluded,
     bytes: files.reduce((sum, file) => sum + (file.bytes ?? 0), 0),

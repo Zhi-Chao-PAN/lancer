@@ -98,6 +98,16 @@ pnpm export:source /absolute/path/to/new/lancer-source
 
 网站可在构建时配置 `NEXT_PUBLIC_LANCER_GITHUB_URL` 和 `NEXT_PUBLIC_LANCER_SITE_URL`。只有发布产物真实可用后才设置 `NEXT_PUBLIC_LANCER_RELEASES_AVAILABLE=true`。未配置时显示待发布状态，不把用户导向上游安装包。
 
+### 安装前离线核对源码包
+
+在可信的 Lancer 仓库中运行以下命令，把路径指向**刚解压且尚未安装依赖**的 Lancer 或 Light UI 源码目录。只需要 Node.js，无需启动应用或联网。普通 Git 工作区包含额外文件，不能用作待验目录。
+
+```sh
+node scripts/verify-public-source.mjs /absolute/path/to/unpacked/lancer
+```
+
+导出命令会给出 `manifestSha256`。收到对方通过可信渠道另行提供的 64 位十六进制指纹后，在命令末尾加上 `--manifest-sha256 指纹`。成功时 JSON 会显示 `"ok":true`，额外比对指纹后还会显示 `"pinned":true`。未提供指纹时只能检查清单与文件是否一致。失败时先停止安装，按[诊断说明](docs/release-readiness.md#offline-source-verification)核对来源。
+
 ## English development guide
 
 Lancer is an Alpha desktop workspace for parallel AI conversations, recursive branches and traceable deliverables. The source archive is not a ready-to-run application. Workspace packages use the `@lancer/*` scope; upstream copyright notices remain intact.
