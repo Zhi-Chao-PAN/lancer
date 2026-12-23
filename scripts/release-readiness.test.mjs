@@ -42,6 +42,7 @@ test("public source excludes local history, signing keys and generated evidence"
     assert.equal(isPublicSource(file), false, file);
   for (const file of [
     "README.md",
+    ".gitattributes",
     ".env.example",
     "CLAUDE.md",
     "apps/desktop/src/main.tsx",

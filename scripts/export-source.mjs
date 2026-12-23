@@ -38,6 +38,7 @@ const rootFiles = new Set([
   "tsconfig.base.json",
   "eslint.config.mjs",
   ".gitignore",
+  ".gitattributes",
   ".npmrc",
   ".env.example",
   ".prettierignore",
